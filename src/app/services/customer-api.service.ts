@@ -29,6 +29,15 @@ export interface DeviceDetail extends DeviceListItem {
   printers: { name: string; isDefault: boolean }[] | null; printersReportedAtUtc: string | null;
 }
 export interface GroupHierarchy { groupId: string; stores: { storeCode: string; installations: DeviceDetail[] }[]; }
+export interface PendingInstallation {
+  installationId: string;
+  generation: string;
+  storeCode: string;
+  serverId: string;
+  hostname: string;
+  expiresAt: number;
+  status: 'available' | 'requested';
+}
 export interface LibraryTemplate { id: string; version: number; name: string; width: number; height: number; layoutJson: string; updatedAtUtc: string; }
 export type TemplateHead = Omit<LibraryTemplate, 'layoutJson'> & {archived?: boolean; archiveRevision?: number};
 export interface AssignmentEntry { templateId: string; version: number; printerName?: string; }
@@ -104,8 +113,17 @@ export interface PrintJobsResponse {
 export class CustomerApiService {
   private readonly http = inject(HttpClient);
 
-  listGroups(): Observable<{ groups: GroupHierarchy[] }> {
-    return this.http.get<{ groups: GroupHierarchy[] }>(`${API_BASE}/api/v1/me/groups`);
+  listGroups(): Observable<{ groups: GroupHierarchy[]; enrollmentAvailable?: boolean }> {
+    return this.http.get<{ groups: GroupHierarchy[]; enrollmentAvailable?: boolean }>(`${API_BASE}/api/v1/me/groups`);
+  }
+
+  pendingInstallations(group: string): Observable<{items: PendingInstallation[]}> {
+    return this.http.get<{items: PendingInstallation[]}>(`${API_BASE}/api/v1/me/groups/${encodeURIComponent(group)}/enrollments`);
+  }
+
+  connectInstallation(group: string, pc: PendingInstallation): Observable<{status: 'requested'}> {
+    const url = `${API_BASE}/api/v1/me/groups/${encodeURIComponent(group)}/enrollments/${encodeURIComponent(pc.installationId)}`;
+    return this.http.post<{status: 'requested'}>(url, { generation: pc.generation, storeCode: pc.storeCode, serverId: pc.serverId });
   }
 
   listLibrary(group: string, includeArchived = false): Observable<{ items: TemplateHead[] }> {
