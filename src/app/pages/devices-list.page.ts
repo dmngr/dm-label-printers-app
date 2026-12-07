@@ -1,13 +1,16 @@
+import { DOCUMENT } from '@angular/common';
+import { timer, timeout } from 'rxjs';
 import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../services/auth.service';
 import { CustomerApiService, GroupHierarchy } from '../services/customer-api.service';
+import { PendingInstallationsComponent } from './pending-installations.component';
 import { parseUtcTimestamp } from '../shared/utc-timestamp';
 
 /** Group grants are unchanged; stores below each group use actual StoreCode. */
 @Component({
-  selector: 'app-devices-list', standalone: true, imports: [RouterLink],
+  selector: 'app-devices-list', standalone: true, imports: [RouterLink, PendingInstallationsComponent],
   template: `
     <main class="page">
       <header><div><span class="eyebrow">LABEL NINJA</span><h1>Οι εγκαταστάσεις σας</h1><p>Επιλέξτε πού θέλετε να εκτυπώσετε.</p></div>
@@ -17,6 +20,7 @@ import { parseUtcTimestamp } from '../shared/utc-timestamp';
       @for (group of groups(); track group.groupId) {
         <section class="group"><div class="group-heading"><h2>{{ group.groupId }}</h2>
           <a class="library-link" [routerLink]="['/groups', group.groupId, 'templates']">Κοινή βιβλιοθήκη προτύπων →</a></div>
+          @if (enrollmentAvailable()) { <app-pending-installations [group]="group" /> }
           @for (store of group.stores; track store.storeCode) {
             <h3>{{ store.storeCode || 'Χωρίς κατάστημα' }}</h3>
             <div class="grid">@for (device of store.installations; track device.deviceCode) {
@@ -44,13 +48,23 @@ export class DevicesListPage implements OnInit {
   readonly groups = signal<GroupHierarchy[]>([]);
   readonly loading = signal(false);
   readonly errorMessage = signal<string | null>(null);
-  ngOnInit(): void { this.refresh(); }
-  refresh(): void {
-    if (this.loading()) return;
-    this.loading.set(true); this.errorMessage.set(null);
-    this.api.listGroups().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: response => { this.groups.set(response.groups); this.loading.set(false); },
-      error: () => { this.errorMessage.set('Δεν φορτώθηκαν οι εγκαταστάσεις. Δοκιμάστε ξανά. Η σύνδεσή σας διατηρείται.'); this.loading.set(false); }
+  private readonly document = inject(DOCUMENT);
+  private refreshing = false;
+  ngOnInit(): void {
+    this.refresh();
+    timer(30_000, 30_000).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      if (this.enrollmentAvailable() && this.document.visibilityState === 'visible') this.refresh(true);
+    });
+  }
+  readonly enrollmentAvailable = signal(false);
+  refresh(background = false): void {
+    if (this.refreshing) return;
+    this.refreshing = true;
+    if (!background) this.loading.set(true);
+    this.errorMessage.set(null);
+    this.api.listGroups().pipe(timeout(20_000), takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: response => { this.enrollmentAvailable.set(response.enrollmentAvailable === true); this.groups.set(response.groups); this.refreshing = false; this.loading.set(false); },
+      error: () => { this.errorMessage.set('Δεν φορτώθηκαν οι εγκαταστάσεις. Δοκιμάστε ξανά. Η σύνδεσή σας διατηρείται.'); this.refreshing = false; this.loading.set(false); }
     });
   }
   signOut(): void { this.auth.clear(); void this.router.navigate(['/login']); }
