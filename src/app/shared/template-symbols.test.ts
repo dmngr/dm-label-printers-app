@@ -1,12 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BarcodeFormat, BinaryBitmap, DecodeHintType, HybridBinarizer, MultiFormatReader, RGBLuminanceSource } from '@zxing/library';
+import ZXing from '@zxing/library';
+import type { BarcodeFormat as BarcodeFormatType } from '@zxing/library';
 import { encodeSymbol, type SymbolImage } from './template-symbols.ts';
+
+const { BarcodeFormat, BinaryBitmap, DecodeHintType, HybridBinarizer, MultiFormatReader, RGBLuminanceSource } = ZXing;
 
 /** Rasterize the returned SVG rect commands and feed an independent reader.
  * A decorative collection of bars or a QR-looking placeholder cannot pass.
  */
-function decode(symbol: SymbolImage, format: BarcodeFormat): string {
+function decode(symbol: SymbolImage, format: BarcodeFormatType): string {
   const scaleX=4,scaleY=symbol.height===1?64:4,quiet=40;
   const width=symbol.width*scaleX+quiet*2,height=symbol.height*scaleY+quiet*2;
   const pixels=new Uint8ClampedArray(width*height).fill(255);

@@ -1,7 +1,11 @@
 /** Real Code 128/QR encoders; return numeric SVG paths, never injected markup. */
 import JsBarcode from 'jsbarcode';
-import { BarcodeFormat, EncodeHintType, QRCodeWriter } from '@zxing/library';
+import * as ZXing from '@zxing/library';
 import { designerCopy as copy } from './template-designer.copy.ts';
+
+// Node loads ZXing's CommonJS entry, while the browser build uses its ES module.
+const { BarcodeFormat, EncodeHintType, QRCodeWriter } =
+  (Reflect.get(ZXing, 'default') as typeof ZXing | undefined) ?? ZXing;
 
 export interface SymbolImage { path: string; width: number; height: number; }
 export function encodeSymbol(type: 'barcode' | 'qrcode', value: string): SymbolImage {
@@ -14,7 +18,7 @@ export function encodeSymbol(type: 'barcode' | 'qrcode', value: string): SymbolI
     if (!bits || !/^[01]+$/.test(bits)) throw new Error(copy.symbolError);
     rows = [[...bits].map(bit => bit === '1')];
   } else {
-    const hints = new Map<EncodeHintType, unknown>([[EncodeHintType.MARGIN, 0], [EncodeHintType.CHARACTER_SET, 'UTF-8']]);
+    const hints = new Map<ZXing.EncodeHintType, unknown>([[EncodeHintType.MARGIN, 0], [EncodeHintType.CHARACTER_SET, 'UTF-8']]);
     const matrix = new QRCodeWriter().encode(value, BarcodeFormat.QR_CODE, 0, 0, hints);
     rows = Array.from({length: matrix.getHeight()}, (_, y) => Array.from({length: matrix.getWidth()}, (_, x) => matrix.get(x, y)));
   }
