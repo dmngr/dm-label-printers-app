@@ -8,7 +8,7 @@ import { AuthService } from './auth.service';
  * Phase 0 step 6. Scoping prevents the bearer leaking to third-party hosts via
  * accidentally-fired requests (e.g. a future analytics SDK).
  */
-const CUSTOMER_API_BASE = 'https://qqk5lvoos7ljgftlleth5ize2i0nwkxe.lambda-url.eu-west-1.on.aws';
+export const CUSTOMER_API_BASE = 'https://qqk5lvoos7ljgftlleth5ize2i0nwkxe.lambda-url.eu-west-1.on.aws';
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(AuthService);

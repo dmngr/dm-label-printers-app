@@ -34,6 +34,20 @@ Locked in `docs/app-label-ninja-design.md` (cloud repo). Highlights:
    `CloudRemoteCommandService` polls.
 4. **Job-level live monitoring**, not fine-grained UI events.
 
+## DM-SOFT office browser pilot
+
+The office tools require Node.js 24, the locked development dependencies and the installed Windows Microsoft Edge browser. Use the same Windows account for both commands. The tool creates a dedicated profile under the current user's local application data. It refuses to run on another computer.
+
+```powershell
+node scripts/office-browser.mjs prepare
+# The manager approves the public request on the operator workstation.
+node scripts/office-browser.mjs check
+```
+
+The dedicated profile can read the crats group for up to 15 minutes. Device connection and the single test print use the existing technician CLI and its installation-specific grant. The manager's credentials remain on the operator workstation. See the [technician runbook](https://github.com/dmngr/label-printer-cloud-customer-api/blob/main/docs/technician-cli.md) for approval, revocation and commissioning.
+
+After a production build, run `node scripts/office-browser-smoke.mjs` to exercise profile persistence, isolation and revocation in a local browser with intercepted HTTP. Use installed Chrome on macOS/Linux or Edge on Windows.
+
 ## Local development
 
 ```bash

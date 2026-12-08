@@ -1,6 +1,6 @@
 {
   "name": "dm-label-printers-app",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "type": "module",
   "private": true,
   "engines": {
@@ -45,6 +45,7 @@
     "@angular/build": "21.2.30",
     "@angular/cli": "21.2.30",
     "@angular/compiler-cli": "21.2.25",
+    "playwright-core": "1.65.2",
     "typescript": "~5.9.3"
   }
 }

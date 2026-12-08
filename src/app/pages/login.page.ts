@@ -173,7 +173,7 @@ export class LoginPage {
     this.code = normalized;
 
     this.busy.set(true);
-    const existingBearer = this.auth.token();
+    const existingBearer = this.auth.isOffice() ? null : this.auth.token();
     this.pairing.claim(normalized, existingBearer).subscribe({
       next: (response) => {
         this.auth.setSession(response.bearer, response.stores);
