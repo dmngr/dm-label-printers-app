@@ -24,7 +24,7 @@ export class AuthService {
   private expiryTimer?: ReturnType<typeof setTimeout>;
   readonly isOffice = computed(() => !this.tokenSignal() && !!this.office());
   readonly token = computed(() => this.tokenSignal() ?? this.office()?.bearer ?? null);
-  readonly stores = computed(() => (this.isOffice() ? ['crats'] : this.storesSignal()));
+  readonly stores = computed(() => (this.isOffice() ? [] : this.storesSignal()));
   readonly isAuthenticated = computed(() => !!this.token());
 
   constructor() {
